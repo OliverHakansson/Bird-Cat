@@ -135,7 +135,6 @@ public class PlayerStateMachine : MonoBehaviour
                 break;
 
             case playerStates.BIRDONCATAIRBORN:
-                glide();
                 HandleWall();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
                 if (IsTouching(groundLayer) && playerRigidbody.linearVelocityY <= 0.01f)
@@ -148,6 +147,7 @@ public class PlayerStateMachine : MonoBehaviour
             case playerStates.CATONBIRDAIRBORN:
                 if (jumps < birdMaxJumps) jump();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
+                glide();
                 if (IsTouching(groundLayer) && playerRigidbody.linearVelocityY <= 0.01f)
                 {
                     jumps = 0;
