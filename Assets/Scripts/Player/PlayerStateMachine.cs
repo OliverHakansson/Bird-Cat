@@ -26,7 +26,7 @@ public class PlayerStateMachine : MonoBehaviour
     public float groundDecel = 120f;
     public float airAccel = 30f;
     public float airDecel = 15f;
-    public float glideFallSpeed = 1.5f;
+    public float glideFallSpeed = 2.5f;
     public float glideSmoothing = 30f;
     public float wallSlideSpeed = 1f;   
     public float wallJumpXSpeed = 4f;    
