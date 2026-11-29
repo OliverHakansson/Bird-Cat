@@ -33,12 +33,14 @@ public class PlayerStateMachine : MonoBehaviour
     public float wallJumpYSpeed = 5f;
     public float wallJumpLockTime = 0.15f; 
     public float birdBottomSpeedMultiplier = 0.6f;
+    public Vector2 spawnPoint = new Vector2(-28.2f, 1.51f);
 
     private float wallJumpLock;
 
     private Rigidbody2D playerRigidbody;
     private Collider2D playerCollider;
     private LayerMask groundLayer;
+    private LayerMask spikeLayer;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -46,6 +48,7 @@ public class PlayerStateMachine : MonoBehaviour
         playerRigidbody = playerParent.GetComponent<Rigidbody2D>();
         playerCollider = playerParent.GetComponent<Collider2D>();
         groundLayer = LayerMask.GetMask("Ground");
+        spikeLayer = LayerMask.GetMask("Spike");
         UpdateSprite();
     }
 
@@ -55,11 +58,11 @@ public class PlayerStateMachine : MonoBehaviour
         UpdateSprite();
     }
 
-    private bool IsGrounded(){
+    private bool IsTouching(LayerMask layer){
         Bounds b = playerCollider.bounds;
         Vector2 boxCenter = new Vector2(b.center.x, b.min.y - 0.05f);
         Vector2 boxSize = new Vector2(b.size.x * 0.9f, 0.1f);
-        return Physics2D.OverlapBox(boxCenter, boxSize, 0f, groundLayer);
+        return Physics2D.OverlapBox(boxCenter, boxSize, 0f, layer);
     }
 
     private void glide(){
@@ -94,7 +97,7 @@ public class PlayerStateMachine : MonoBehaviour
         if (Keyboard.current.dKey.isPressed) input += 1f;
         if (Keyboard.current.aKey.isPressed) input -= 1f;
 
-        if (!(dir != 0 && input == dir && playerRigidbody.linearVelocityY <= 0.01f  && !IsGrounded())) return false;
+        if (!(dir != 0 && input == dir && playerRigidbody.linearVelocityY <= 0.01f  && !IsTouching(groundLayer))) return false;
 
         jumps = 0;   // clinging refreshes your jumps
 
@@ -171,12 +174,20 @@ public class PlayerStateMachine : MonoBehaviour
             }
         }
 
+        if (IsTouching(spikeLayer))
+        {
+            playerParent.transform.position = spawnPoint; 
+            playerRigidbody.linearVelocity = Vector2.zero; 
+            SetState(playerStates.BIRDONCATGROUNDED); 
+            jumps = 0;
+        }
+
         switch (playerState)
         {
             case playerStates.BIRDONCATGROUNDED:
                 move(playerSpeed, groundAccel, groundDecel);
                     jump();
-                    if (!IsGrounded())   // walked off a ledge
+                    if (!IsTouching(groundLayer))   // walked off a ledge
                     {
                         jumps = 1;       // counts as having used the ground jump
                         SetState(playerState == playerStates.BIRDONCATGROUNDED
@@ -187,7 +198,7 @@ public class PlayerStateMachine : MonoBehaviour
             case playerStates.CATONBIRDGROUNDED:
                 move(playerSpeed*birdBottomSpeedMultiplier, groundAccel, groundDecel);
                 jump();
-                if (!IsGrounded())   // walked off a ledge
+                if (!IsTouching(groundLayer))   // walked off a ledge
                 {
                     jumps = 1;       // counts as having used the ground jump
                     SetState(playerState == playerStates.BIRDONCATGROUNDED
@@ -199,7 +210,7 @@ public class PlayerStateMachine : MonoBehaviour
             case playerStates.BIRDONCATAIRBORN:
                 HandleWall();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
-                if (IsGrounded() && playerRigidbody.linearVelocityY <= 0.01f)
+                if (IsTouching(groundLayer) && playerRigidbody.linearVelocityY <= 0.01f)
                 {
                     jumps = 0;
                     SetState(playerStates.BIRDONCATGROUNDED);
@@ -210,7 +221,7 @@ public class PlayerStateMachine : MonoBehaviour
                 if (jumps < birdMaxJumps) jump();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
                 glide();
-                if (IsGrounded() && playerRigidbody.linearVelocityY <= 0.01f)
+                if (IsTouching(groundLayer) && playerRigidbody.linearVelocityY <= 0.01f)
                 {
                     jumps = 0;
                     SetState(playerStates.CATONBIRDGROUNDED);
