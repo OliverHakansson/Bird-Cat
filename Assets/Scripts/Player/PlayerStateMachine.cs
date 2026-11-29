@@ -25,7 +25,16 @@ public class PlayerStateMachine : MonoBehaviour
     public float groundAccel = 80f;
     public float groundDecel = 120f;
     public float airAccel = 30f;
-    public float airDecel = 15f;   // lower = floatier in the air
+    public float airDecel = 15f;
+    public float glideFallSpeed = 1.5f;
+    public float glideSmoothing = 30f;
+    public float wallSlideSpeed = 1f;   
+    public float wallJumpXSpeed = 4f;    
+    public float wallJumpYSpeed = 5f;
+    public float wallJumpLockTime = 0.15f; 
+    public float birdBottomSpeedMultiplier = 0.6f;
+
+    private float wallJumpLock;
 
     private Rigidbody2D playerRigidbody;
     private Collider2D playerCollider;
@@ -51,6 +60,57 @@ public class PlayerStateMachine : MonoBehaviour
         Vector2 boxCenter = new Vector2(b.center.x, b.min.y - 0.05f);
         Vector2 boxSize = new Vector2(b.size.x * 0.9f, 0.1f);
         return Physics2D.OverlapBox(boxCenter, boxSize, 0f, groundLayer);
+    }
+
+    private void glide(){
+        if (!Keyboard.current.spaceKey.isPressed) return;
+
+        float vy = playerRigidbody.linearVelocityY;
+        if (vy < -glideFallSpeed)
+        {
+            playerRigidbody.linearVelocityY = Mathf.MoveTowards(
+                vy, -glideFallSpeed, glideSmoothing * Time.deltaTime);
+        }
+    }
+
+    // -1 = left wall 1 = right wall, 0 = no wall
+    private int GetWallDir()
+    {
+        Bounds b = playerCollider.bounds;
+        Vector2 size = new Vector2(0.1f, b.size.y * 0.8f);
+        Vector2 right = new Vector2(b.max.x + 0.05f, b.center.y);
+        Vector2 left = new Vector2(b.min.x - 0.05f, b.center.y);
+
+        if (Physics2D.OverlapBox(right, size, 0f, groundLayer)) return 1;
+        if (Physics2D.OverlapBox(left, size, 0f, groundLayer)) return -1;
+        return 0;
+    }
+
+    // Returns true if a wall jump happened this frame
+    private bool HandleWall()
+    {
+        int dir = GetWallDir();
+        float input = 0f;
+        if (Keyboard.current.dKey.isPressed) input += 1f;
+        if (Keyboard.current.aKey.isPressed) input -= 1f;
+
+        if (!(dir != 0 && input == dir && playerRigidbody.linearVelocityY <= 0.01f  && !IsGrounded())) return false;
+
+        jumps = 0;   // clinging refreshes your jumps
+
+        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        {
+            playerRigidbody.linearVelocity = new Vector2(-dir * wallJumpXSpeed, wallJumpYSpeed);
+            playerSprite.flipX = dir > 0;   // face away from the wall
+            wallJumpLock = wallJumpLockTime;
+            jumps = 1;                      // the wall jump counts as a jump
+            return true;
+        }
+
+        // slide down slowly
+        if (playerRigidbody.linearVelocityY < -wallSlideSpeed)
+            playerRigidbody.linearVelocityY = -wallSlideSpeed;
+        return false;
     }
 
 
@@ -114,8 +174,18 @@ public class PlayerStateMachine : MonoBehaviour
         switch (playerState)
         {
             case playerStates.BIRDONCATGROUNDED:
-            case playerStates.CATONBIRDGROUNDED:
                 move(playerSpeed, groundAccel, groundDecel);
+                    jump();
+                    if (!IsGrounded())   // walked off a ledge
+                    {
+                        jumps = 1;       // counts as having used the ground jump
+                        SetState(playerState == playerStates.BIRDONCATGROUNDED
+                            ? playerStates.BIRDONCATAIRBORN
+                            : playerStates.CATONBIRDAIRBORN);
+                    }
+                    break;
+            case playerStates.CATONBIRDGROUNDED:
+                move(playerSpeed*birdBottomSpeedMultiplier, groundAccel, groundDecel);
                 jump();
                 if (!IsGrounded())   // walked off a ledge
                 {
@@ -127,6 +197,7 @@ public class PlayerStateMachine : MonoBehaviour
                 break;
 
             case playerStates.BIRDONCATAIRBORN:
+                HandleWall();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
                 if (IsGrounded() && playerRigidbody.linearVelocityY <= 0.01f)
                 {
@@ -138,6 +209,7 @@ public class PlayerStateMachine : MonoBehaviour
             case playerStates.CATONBIRDAIRBORN:
                 if (jumps < birdMaxJumps) jump();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
+                glide();
                 if (IsGrounded() && playerRigidbody.linearVelocityY <= 0.01f)
                 {
                     jumps = 0;
