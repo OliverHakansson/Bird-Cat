@@ -530,6 +530,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: bird and cat anims_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d0949093bf0cfdf41a7ec70770dcaee5
+      internalID: 208963336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -555,6 +577,7 @@ TextureImporter:
       bird and cat anims_14: -6183089916171840432
       bird and cat anims_15: -2004493257
       bird and cat anims_16: 1243666614
+      bird and cat anims_17: 208963336
       bird and cat anims_2: -7401824720490172119
       bird and cat anims_3: 1652204780047888330
       bird and cat anims_4: 3181736787478083060

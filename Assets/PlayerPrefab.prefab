@@ -63,9 +63,9 @@ MonoBehaviour:
   glideFallSpeed: 1.5
   glideSmoothing: 30
   wallSlideSpeed: 1
-  wallJumpXSpeed: 4
-  wallJumpYSpeed: 5
-  wallJumpLockTime: 0.15
+  wallJumpXSpeed: 5
+  wallJumpYSpeed: 10
+  wallJumpGracePeriod: 0.1
   birdBottomSpeedMultiplier: 0.6
   spawnPoint: {x: -28.2, y: 1.51}
 --- !u!50 &7451479801051544267
