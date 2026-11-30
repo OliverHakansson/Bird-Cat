@@ -6,6 +6,8 @@ public class Wyrm : MonoBehaviour
     public Rigidbody2D wyrmRigidbody;
     public Collider2D wyrmCollider;
     public Collider2D wyrmAttackCollider;
+    public PlayerStateMachine player;
+    public LayerMask playerLayer;
     public bool playerInRange;
     public Vector3 undergroundPos;
     public Vector3 abovegroundPos;
@@ -17,17 +19,31 @@ public class Wyrm : MonoBehaviour
     void Start()
     {
         wyrmRigidbody = enemyParent.GetComponent<Rigidbody2D>();
-        wyrmCollider = enemyParent.GetComponent<Collider2D>();
-        wyrmAttackCollider = enemyParent.GetComponent<Collider2D>();
 
-        enemyParent.transform.position = undergroundPos;   
+        enemyParent.transform.position = undergroundPos;
+        playerLayer = LayerMask.GetMask("Player");
     }
 
     void Update()
-    {
+    {   
+        playerInRange = PlayerInCollider(playerLayer, wyrmCollider);
+        if(playerInRange) timer = waitBeforeSink;
         if (!playerInRange){
             if(timer > 0) timer -= Time.deltaTime;
         }
+
+        if(PlayerInCollider(playerLayer, wyrmAttackCollider))
+        {
+            player.health -= 1;
+            Vector2 knockbackDir = (player.playerRigidbody.position - wyrmRigidbody.position).normalized;
+            knockbackDir.y = -knockbackDir.y;
+
+            player.KnockBack(knockbackDir * 5f);
+
+                
+            Debug.Log("hit");
+        }
+            
         Vector3 target = playerInRange || timer > 0 ? abovegroundPos : undergroundPos;
         float speed = playerInRange || timer > 0 ? riseSpeed : sinkSpeed;
 
@@ -35,16 +51,10 @@ public class Wyrm : MonoBehaviour
             enemyParent.transform.position, target, speed * Time.deltaTime);
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    private bool PlayerInCollider(LayerMask layer, Collider2D collider)
     {
-        if (other.GetComponentInParent<PlayerStateMachine>() == null) return;
-        playerInRange = true;
-        timer = waitBeforeSink;
-    }
-
-    void OnTriggerExit2D(Collider2D other)
-    {
-        if (other.GetComponentInParent<PlayerStateMachine>() == null) return;
-        playerInRange = false;
+        Bounds b = collider.bounds;
+        Collider2D hit = Physics2D.OverlapBox(b.center, b.size, 0f, layer);
+        return hit != null && hit.GetComponentInParent<PlayerStateMachine>() != null;
     }
 }

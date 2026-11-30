@@ -36,12 +36,12 @@ public class PlayerStateMachine : MonoBehaviour
     public float wallJumpGracePeriod = 0.15f;
     public float birdBottomSpeedMultiplier = 0.6f;
     public Vector2 spawnPoint = new Vector2(-28.2f, 1.51f);
-    public float health = 10;
+    public float health = 100;
     private bool wallGrab = false;
     private float wallJumpCoyoteTime;
     private int lastWall;
 
-    private Rigidbody2D playerRigidbody;
+    public Rigidbody2D playerRigidbody;
     private Collider2D playerCollider;
     private LayerMask groundLayer;
     private LayerMask spikeLayer;
