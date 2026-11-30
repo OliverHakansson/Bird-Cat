@@ -67,5 +67,13 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Bird-Cat.slnx"
+    "dotnet.defaultSolution": "Bird-Cat.slnx",
+    "cSpell.words": [
+        "BIRDONCATAIRBORN",
+        "BIRDONCATGROUNDED",
+        "CATONBIRDAIRBORN",
+        "CATONBIRDGROUNDED",
+        "Mathf",
+        "Rigidbody"
+    ]
 }

@@ -6,9 +6,10 @@ using UnityEngine.InputSystem;
 public class PlayerStateMachine : MonoBehaviour
 {
     public GameObject playerParent;
-    public bool birdOnBottom = false;
-    public bool grounded = false;
-    public Collider2D groundColider;
+    private bool birdOnBottom = false;
+    private bool grounded = false;
+    private bool facingRight = true;
+    public Collider2D groundCollider;
     private float swapCooldown = 0;
     public Animator playerAnimator;
     public enum playerStates
@@ -21,9 +22,8 @@ public class PlayerStateMachine : MonoBehaviour
     public playerStates playerState = playerStates.BIRDONCATGROUNDED;
     public float playerSpeed = 3;
     public float flyingMultiplier = 0.85f;
-    public float jumps = 0;
-    public float CatMaxJumps = 1;
-    public float birdMaxJumps = 2;
+    private bool usedDoubleJump = false;
+    public float jumpVelocity = 5f;
     public float groundAccel = 80f;
     public float groundDecel = 120f;
     public float airAccel = 30f;
@@ -56,12 +56,13 @@ public class PlayerStateMachine : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        SetGrounded();
+        SetPlayerVars();
         swapCooldown -= Time.deltaTime;
 
         if (Keyboard.current.kKey.wasPressedThisFrame && swapCooldown < 0)
         {
             birdOnBottom = !birdOnBottom;
+            playerAnimator.SetBool("birdOnBottom", birdOnBottom);
             swapCooldown = 0.25f;
         }
 
@@ -70,7 +71,7 @@ public class PlayerStateMachine : MonoBehaviour
             playerParent.transform.position = spawnPoint;
             playerRigidbody.linearVelocity = Vector2.zero;
             SetState(playerStates.BIRDONCATGROUNDED);
-            jumps = 0;
+            usedDoubleJump = false;
         }
 
         handleStateTransitions();
@@ -112,60 +113,52 @@ public class PlayerStateMachine : MonoBehaviour
         switch (playerState)
         {
             case playerStates.BIRDONCATGROUNDED:
-                move(playerSpeed, groundAccel, groundDecel);
+                playerAnimator.SetBool("Walking",move(playerSpeed, groundAccel, groundDecel));
                 jump();
-                if (!IsTouching(groundLayer))   // walked off a ledge
-                {
-                    jumps = 1;       // counts as having used the ground jump
-                    SetState(playerState == playerStates.BIRDONCATGROUNDED
-                        ? playerStates.BIRDONCATAIRBORN
-                        : playerStates.CATONBIRDAIRBORN);
-                }
                 break;
             case playerStates.CATONBIRDGROUNDED:
-                move(playerSpeed * birdBottomSpeedMultiplier, groundAccel, groundDecel);
+                playerAnimator.SetBool("Walking",move(playerSpeed, groundAccel, groundDecel));
                 jump();
-                if (!IsTouching(groundLayer))   // walked off a ledge
-                {
-                    jumps = 1;       // counts as having used the ground jump
-                    SetState(playerState == playerStates.BIRDONCATGROUNDED
-                        ? playerStates.BIRDONCATAIRBORN
-                        : playerStates.CATONBIRDAIRBORN);
-                }
                 break;
 
             case playerStates.BIRDONCATAIRBORN:
                 HandleWall();
+                glide();
+                jump();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
-                if (IsTouching(groundLayer) && playerRigidbody.linearVelocityY <= 0.01f)
-                {
-                    jumps = 0;
-                    SetState(playerStates.BIRDONCATGROUNDED);
-                }
                 break;
 
             case playerStates.CATONBIRDAIRBORN:
-                if (jumps < birdMaxJumps) jump();
+                jump();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
-                glide();
-                if (IsTouching(groundLayer) && playerRigidbody.linearVelocityY <= 0.01f)
-                {
-                    jumps = 0;
-                    SetState(playerStates.CATONBIRDGROUNDED);
-                }
                 break;
         }
     }
 
-    private void SetGrounded()
+    private void SetPlayerVars()
     {
-        grounded = groundColider.IsTouchingLayers(groundLayer);
+        bool touchingGround = groundCollider.IsTouchingLayers(groundLayer);
+        if (grounded && !touchingGround)
+        {
+            playerAnimator.SetBool("Grounded", false);
+        } else if (!grounded && touchingGround)
+        {
+            playerAnimator.SetBool("Grounded", true);
+        }
+        grounded = touchingGround;
+        if (grounded){
+            usedDoubleJump = false;
+            }
+        if (this.gameObject.GetComponent<Rigidbody2D>().linearVelocityY < -0.001)
+        {
+            playerAnimator.SetBool("Falling", true);
+        } else
+        {
+            playerAnimator.SetBool("Falling", false);
+        }
     }
 
-    private void SetState(playerStates newState)
-    {
-        playerState = newState;
-    }
+    private void SetState(playerStates newState){playerState = newState;}
 
     private bool IsTouching(LayerMask layer)
     {
@@ -179,6 +172,7 @@ public class PlayerStateMachine : MonoBehaviour
     {
         if (Keyboard.current.spaceKey.isPressed)
         {
+            Debug.Log("hit");
             playerAnimator.SetBool("Floating", true);
             float vy = playerRigidbody.linearVelocityY;
             if (vy < -glideFallSpeed)
@@ -216,13 +210,12 @@ public class PlayerStateMachine : MonoBehaviour
 
         if (!(dir != 0 && input == dir && playerRigidbody.linearVelocityY <= 0.01f && !IsTouching(groundLayer))) return false;
 
-        jumps = 0;   // clinging refreshes your jumps
+        usedDoubleJump = false;   // clinging refreshes your double jump
 
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             playerRigidbody.linearVelocity = new Vector2(-dir * wallJumpXSpeed, wallJumpYSpeed);
             wallJumpLock = wallJumpLockTime;
-            jumps = 1;                      // the wall jump counts as a jump
             return true;
         }
 
@@ -239,33 +232,36 @@ public class PlayerStateMachine : MonoBehaviour
         if (Keyboard.current.dKey.isPressed && !Keyboard.current.aKey.isPressed)
         {
             input += 1f;
+            if (facingRight == false){
+                playerAnimator.SetBool("FacingRight",true);
+                facingRight = true;
+            }
         }
         else if (Keyboard.current.aKey.isPressed && !Keyboard.current.dKey.isPressed)
         {
             input -= 1f;
+            if (facingRight == true){
+                playerAnimator.SetBool("FacingRight",false);
+                facingRight = false;
+            }
         }
 
         float rate = input == 0f ? decel : accel;
         playerRigidbody.linearVelocityX = Mathf.MoveTowards(
             playerRigidbody.linearVelocityX, input * maxSpeed, rate * Time.deltaTime);
-
         return input != 0f;
     }
 
     private void jump()
     {
-        if (Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (Keyboard.current.spaceKey.wasPressedThisFrame && (grounded && birdOnBottom || !usedDoubleJump && !birdOnBottom))
         {
-            playerRigidbody.linearVelocityY = 5;
-            if (birdOnBottom)
+            playerRigidbody.linearVelocityY = jumpVelocity;
+            if (!grounded)
             {
-                SetState(playerStates.CATONBIRDAIRBORN);
+                usedDoubleJump = true;
+                playerAnimator.SetTrigger("DoubleJump");
             }
-            else
-            {
-                SetState(playerStates.BIRDONCATAIRBORN);
-            }
-            jumps++;
         }
     }
 }

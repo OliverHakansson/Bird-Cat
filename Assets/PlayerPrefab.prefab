@@ -50,15 +50,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStateMachine
   playerParent: {fileID: 803704712374969810}
-  birdOnBottom: 0
-  groundColider: {fileID: 8096637060042429746}
+  groundCollider: {fileID: 8096637060042429746}
   playerAnimator: {fileID: 4257553340290306367}
   playerState: 0
   playerSpeed: 10
   flyingMultiplier: 0.85
-  jumps: 0
-  CatMaxJumps: 1
-  birdMaxJumps: 2
+  jumpVelocity: 10
   groundAccel: 80
   groundDecel: 120
   airAccel: 30
@@ -86,7 +83,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 1
+  m_GravityScale: 3
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -260,7 +257,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
