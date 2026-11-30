@@ -68,6 +68,7 @@ MonoBehaviour:
   wallJumpGracePeriod: 0.1
   birdBottomSpeedMultiplier: 0.6
   spawnPoint: {x: -28.2, y: 1.51}
+  health: 10
 --- !u!50 &7451479801051544267
 Rigidbody2D:
   serializedVersion: 5

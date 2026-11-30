@@ -57,7 +57,7 @@ public class PlayerStateMachine : MonoBehaviour
 
     // Update is called once per frame
     void Update()
-    {
+    {   
         SetPlayerVars();
         swapCooldown -= Time.deltaTime;
 
@@ -79,6 +79,11 @@ public class PlayerStateMachine : MonoBehaviour
 
         handleStateTransitions();
         HandleStates();
+    }
+
+    public void KnockBack(Vector2 value)
+    {
+        playerRigidbody.AddForce(value);
     }
 
     void handleStateTransitions()
