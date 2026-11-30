@@ -36,7 +36,7 @@ public class PlayerStateMachine : MonoBehaviour
     public float wallJumpGracePeriod = 0.15f;
     public float birdBottomSpeedMultiplier = 0.6f;
     public Vector2 spawnPoint = new Vector2(-28.2f, 1.51f);
-    public float heath = 10;
+    public float health = 10;
     private bool wallGrab = false;
     private float wallJumpCoyoteTime;
     private int lastWall;
