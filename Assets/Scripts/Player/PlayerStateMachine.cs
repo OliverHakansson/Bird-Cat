@@ -36,6 +36,7 @@ public class PlayerStateMachine : MonoBehaviour
     public float wallJumpGracePeriod = 0.15f;
     public float birdBottomSpeedMultiplier = 0.6f;
     public Vector2 spawnPoint = new Vector2(-28.2f, 1.51f);
+    public float heath = 10;
     private bool wallGrab = false;
     private float wallJumpCoyoteTime;
     private int lastWall;
@@ -67,12 +68,13 @@ public class PlayerStateMachine : MonoBehaviour
             swapCooldown = 0.25f;
         }
 
-        if (IsTouching(spikeLayer))
+        if (IsTouching(spikeLayer) || health <= 0)
         {
             playerParent.transform.position = spawnPoint;
             playerRigidbody.linearVelocity = Vector2.zero;
             SetState(playerStates.BIRDONCATGROUNDED);
             usedDoubleJump = false;
+            health = 10;
         }
 
         handleStateTransitions();
