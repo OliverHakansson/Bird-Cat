@@ -5,6 +5,11 @@ using UnityEngine.InputSystem;
 
 public class PlayerStateMachine : MonoBehaviour
 {
+    [Header("Abilities")]
+    public bool canDoubleJump = false;
+    public bool canWallJump = false;
+
+    [Header("Settings")]
     public GameObject playerParent;
     private bool birdOnBottom = false;
     private bool grounded = false;
@@ -57,7 +62,7 @@ public class PlayerStateMachine : MonoBehaviour
 
     // Update is called once per frame
     void Update()
-    {   
+    {
         SetPlayerVars();
         swapCooldown -= Time.deltaTime;
 
@@ -121,16 +126,19 @@ public class PlayerStateMachine : MonoBehaviour
         switch (playerState)
         {
             case playerStates.BIRDONCATGROUNDED:
-                playerAnimator.SetBool("Walking",move(playerSpeed, groundAccel, groundDecel));
+                playerAnimator.SetBool("Walking", move(playerSpeed, groundAccel, groundDecel));
                 jump();
                 break;
             case playerStates.CATONBIRDGROUNDED:
-                playerAnimator.SetBool("Walking",move(playerSpeed, groundAccel, groundDecel));
+                playerAnimator.SetBool("Walking", move(playerSpeed, groundAccel, groundDecel));
                 jump();
                 break;
 
             case playerStates.BIRDONCATAIRBORN:
-                HandleWall();
+                if (canWallJump)
+                {
+                    HandleWall();
+                }
                 glide();
                 jump();
                 move(playerSpeed * flyingMultiplier, airAccel, airDecel);
@@ -149,7 +157,8 @@ public class PlayerStateMachine : MonoBehaviour
         if (grounded && !touchingGround)
         {
             playerAnimator.SetBool("Grounded", false);
-        } else if (!grounded && touchingGround)
+        }
+        else if (!grounded && touchingGround)
         {
             playerAnimator.SetBool("Grounded", true);
         }
@@ -157,24 +166,27 @@ public class PlayerStateMachine : MonoBehaviour
         if (!grounded)
         {
             wallJumpCoyoteTime -= Time.deltaTime;
-        } else
+        }
+        else
         {
             wallJumpCoyoteTime = 0;
         }
 
-        if (grounded){
+        if (grounded)
+        {
             usedDoubleJump = false;
-            }
+        }
         if (this.gameObject.GetComponent<Rigidbody2D>().linearVelocityY < -0.001)
         {
             playerAnimator.SetBool("Falling", true);
-        } else
+        }
+        else
         {
             playerAnimator.SetBool("Falling", false);
         }
     }
 
-    private void SetState(playerStates newState){playerState = newState;}
+    private void SetState(playerStates newState) { playerState = newState; }
 
     private bool IsTouching(LayerMask layer)
     {
@@ -234,14 +246,14 @@ public class PlayerStateMachine : MonoBehaviour
                 playerAnimator.SetBool("WallGrab", true);
                 wallGrab = true;
             }
-                    
+
             usedDoubleJump = false;   // clinging refreshes your double jump
 
             if (Keyboard.current.spaceKey.wasPressedThisFrame)
             {
                 playerRigidbody.linearVelocity = new Vector2(-dir * wallJumpXSpeed, wallJumpYSpeed);
                 wallJumpCoyoteTime = wallJumpGracePeriod;
-                
+
                 wallJumpCoyoteTime = 0;
                 return true;
             }
@@ -251,12 +263,13 @@ public class PlayerStateMachine : MonoBehaviour
             if (playerRigidbody.linearVelocityY < -wallSlideSpeed)
                 playerRigidbody.linearVelocityY = -wallSlideSpeed;
             return false;
-        } else if (wallJumpCoyoteTime > 0)
+        }
+        else if (wallJumpCoyoteTime > 0)
         {
             if (Keyboard.current.spaceKey.wasPressedThisFrame)
             {
                 playerRigidbody.linearVelocity = new Vector2(-lastWall * wallJumpXSpeed, wallJumpYSpeed);
-                
+
                 return true;
             }
         }
@@ -275,20 +288,22 @@ public class PlayerStateMachine : MonoBehaviour
         if (Keyboard.current.dKey.isPressed && !Keyboard.current.aKey.isPressed)
         {
             input += 1f;
-            if (facingRight == false){
-                playerAnimator.SetBool("FacingRight",true);
+            if (facingRight == false)
+            {
+                playerAnimator.SetBool("FacingRight", true);
                 facingRight = true;
             }
         }
         else if (Keyboard.current.aKey.isPressed && !Keyboard.current.dKey.isPressed)
         {
             input -= 1f;
-            if (facingRight == true){
-                playerAnimator.SetBool("FacingRight",false);
+            if (facingRight == true)
+            {
+                playerAnimator.SetBool("FacingRight", false);
                 facingRight = false;
             }
         }
-        
+
 
         float rate = input == 0f ? decel : accel;
         playerRigidbody.linearVelocityX = Mathf.MoveTowards(
@@ -298,7 +313,7 @@ public class PlayerStateMachine : MonoBehaviour
 
     private void jump()
     {
-        if (Keyboard.current.spaceKey.wasPressedThisFrame && (grounded && birdOnBottom || !usedDoubleJump && !birdOnBottom) && !(playerState == playerStates.BIRDONCATAIRBORN && wallGrab))
+        if (Keyboard.current.spaceKey.wasPressedThisFrame && ((grounded && birdOnBottom) || (!usedDoubleJump && !birdOnBottom && (canDoubleJump || grounded))) && !(playerState == playerStates.BIRDONCATAIRBORN && wallGrab))
         {
             playerRigidbody.linearVelocityY = jumpVelocity;
             if (!grounded)
