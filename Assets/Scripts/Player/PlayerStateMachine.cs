@@ -39,11 +39,13 @@ public class PlayerStateMachine : MonoBehaviour
     public float wallJumpXSpeed = 4f;
     public float wallJumpYSpeed = 5f;
     public float wallJumpGracePeriod = 0.15f;
+    public float jumpGracePeriod = 0.1f;
     public float birdBottomSpeedMultiplier = 0.6f;
     public Vector2 spawnPoint = new Vector2(-28.2f, 1.51f);
     public float health = 100;
     private bool wallGrab = false;
     private float wallJumpCoyoteTime;
+    private float JumpCoyoteTime;
     private int lastWall;
 
     public Rigidbody2D playerRigidbody;
@@ -166,10 +168,12 @@ public class PlayerStateMachine : MonoBehaviour
         if (!grounded)
         {
             wallJumpCoyoteTime -= Time.deltaTime;
+            JumpCoyoteTime -= Time.deltaTime;
         }
         else
         {
             wallJumpCoyoteTime = 0;
+            JumpCoyoteTime = jumpGracePeriod;
         }
 
         if (grounded)
@@ -313,10 +317,12 @@ public class PlayerStateMachine : MonoBehaviour
 
     private void jump()
     {
-        if (Keyboard.current.spaceKey.wasPressedThisFrame && ((grounded && birdOnBottom) || (!usedDoubleJump && !birdOnBottom && (canDoubleJump || grounded))) && !(playerState == playerStates.BIRDONCATAIRBORN && wallGrab))
+        if (Keyboard.current.spaceKey.wasPressedThisFrame
+        && ((grounded && birdOnBottom) || (!usedDoubleJump && !birdOnBottom && (canDoubleJump || grounded)) || JumpCoyoteTime > 0)
+        && !(playerState == playerStates.BIRDONCATAIRBORN && wallGrab))
         {
             playerRigidbody.linearVelocityY = jumpVelocity;
-            if (!grounded)
+            if (!grounded && JumpCoyoteTime < 0)
             {
                 usedDoubleJump = true;
                 playerAnimator.SetTrigger("DoubleJump");
