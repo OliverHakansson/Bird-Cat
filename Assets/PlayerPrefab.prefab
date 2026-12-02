@@ -62,12 +62,13 @@ MonoBehaviour:
   groundDecel: 120
   airAccel: 30
   airDecel: 15
-  glideFallSpeed: 1.5
-  glideSmoothing: 30
+  glideFallSpeed: 2
+  glideSmoothing: 3000
   wallSlideSpeed: 1
   wallJumpXSpeed: 5
   wallJumpYSpeed: 10
   wallJumpGracePeriod: 0.1
+  jumpGracePeriod: 0.1
   birdBottomSpeedMultiplier: 0.6
   spawnPoint: {x: -28.2, y: 1.51}
   health: 10
