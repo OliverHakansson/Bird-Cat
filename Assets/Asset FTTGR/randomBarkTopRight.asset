@@ -20,6 +20,7 @@ MonoBehaviour:
     m_Sprites:
     - {fileID: 2125152475, guid: 7f5e54b07edf71643be48b91265ce9be, type: 3}
     - {fileID: -1233554925, guid: 7f5e54b07edf71643be48b91265ce9be, type: 3}
+    - {fileID: 1038886609, guid: 7f5e54b07edf71643be48b91265ce9be, type: 3}
     m_GameObject: {fileID: 0}
     m_MinAnimationSpeed: 1
     m_MaxAnimationSpeed: 1

@@ -1841,16 +1841,16 @@ AnimatorStateMachine:
     m_Position: {x: 500, y: 260, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -7568379288184337450}
-    m_Position: {x: 540, y: -50, z: 0}
+    m_Position: {x: 500, y: -40, z: 0}
   - serializedVersion: 1
     m_State: {fileID: -5513422600670337127}
-    m_Position: {x: 530, y: -150, z: 0}
+    m_Position: {x: 500, y: -100, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 8395797509002393211}
     m_Position: {x: 490, y: 350, z: 0}
   - serializedVersion: 1
     m_State: {fileID: 1684393923630105988}
-    m_Position: {x: 700, y: 670, z: 0}
+    m_Position: {x: 730, y: 430, z: 0}
   m_ChildStateMachines: []
   m_AnyStateTransitions: []
   m_EntryTransitions: []
