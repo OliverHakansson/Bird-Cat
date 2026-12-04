@@ -3,71 +3,65 @@ using System.Collections;
 
 public class Mole : MonoBehaviour
 {
-    public GameObject moleParent;
-    public Collider2D hitboxCollider;
+    public Animator animator;
     public Rigidbody2D rigidbody;
-    public LayerMask playerLayer;
-    public Vector2 topRightAreaBound;
-    public Vector2 bottomLeftAreaBound;
-    
-    [Header("Physics & Bounce Settings")]
-    public float horizontalVelocity = -5f;
-    public float bounceVelocity = 1f;     
-    public float upwardOffset = 2f; 
-    public float rotationSpeed = 10f;   
-    public float popUpVelocity = 2f;
-    public float popUpForce = 5f;
-    [HideInInspector] public float popUpHeight;
-    public bool fallingFromPopUp = false;
-    
-    private float targetBottomY;
-    private bool hasStopped = false;
-    private bool poppedUP = false;
-
     public enum moleStates
     {
-        JUMPYATTACK,
-        SIDESWIPE,
+        DIVE,
         WACKAMOLE,
-        POPUP
+        POPUP,
+
+        IDLE
     }
 
-    private moleStates moleState = moleStates.POPUP;
-    private moleStates wantedMoleState = moleStates.POPUP;
+    public moleStates moleState = moleStates.IDLE;
+    public moleStates wantedMoleState = moleStates.POPUP;
 
     void Start()
     {
-        if (rigidbody == null)
-        {
-            rigidbody = GetComponent<Rigidbody2D>();
-        }
-
-        rigidbody.bodyType = RigidbodyType2D.Dynamic;
-        playerLayer = LayerMask.GetMask("Player");
-
-        targetBottomY = bottomLeftAreaBound.y - upwardOffset;
-        popUpHeight = bottomLeftAreaBound.y + 1f;
         
-        setState(moleStates.POPUP);
     }
 
     void FixedUpdate()
     {
+        handleStateTransition();
+        handleStates();
+    }
+
+    public void handleStateTransition()
+    {
+        if (moleState == wantedMoleState) return;
+
+        moleState = wantedMoleState;
+
+        // Fire triggers ONCE when entering the state
         switch (moleState)
         {
-            case moleStates.JUMPYATTACK:
-                JumpyAttack();
-                if (hasStopped)
-                {
-                    setState(moleStates.POPUP);
-                }
+            case moleStates.IDLE:
+
                 break;
-                
             case moleStates.POPUP:
-                if (poppedUP)
-                {
-                    setState(moleStates.JUMPYATTACK);
-                }
+                animator.SetTrigger("POPUP");
+                break;
+            case moleStates.WACKAMOLE:
+                break;
+            case moleStates.DIVE:
+                animator.SetTrigger("DIVE");
+                break;
+        }
+    }
+
+    public void handleStates()
+    { 
+        switch(moleState)
+        {
+            case moleStates.IDLE:
+                break;
+            case moleStates.POPUP:
+                break;
+            case moleStates.WACKAMOLE:
+                break;
+            case moleStates.DIVE:
                 break;
         }
     }
@@ -75,111 +69,27 @@ public class Mole : MonoBehaviour
     public void setState(moleStates newState) 
     {
         wantedMoleState = newState;
-        moleState = wantedMoleState;
-
-        if (moleState == moleStates.POPUP)
-        {
-            hasStopped = false;
-            StartCoroutine(popup(0));
-        }
-        else if (moleState == moleStates.JUMPYATTACK)
-        {
-            rigidbody.bodyType = RigidbodyType2D.Dynamic;
-        }
     }
 
-    void JumpyAttack()
+    public void OnAnimationEnd(moleStates finishedState)
     {
-        float currentXVelocity = horizontalVelocity;
-        float currentYVelocity = rigidbody.linearVelocity.y;
-
-        if (rigidbody.position.y <= targetBottomY && currentYVelocity <= 0f)
+        switch (finishedState)
         {
-            float gravity = Mathf.Abs(Physics2D.gravity.y * rigidbody.gravityScale);
-            float timeInAir = (2f * bounceVelocity) / gravity;
-            float physicalCycleLength = Mathf.Abs(horizontalVelocity) * timeInAir;
+            case moleStates.POPUP:
+                Debug.Log("PopUp finished!");
+                setState(moleStates.IDLE);
+                break;
 
-            float distanceToBarrier = 0f;
+            case moleStates.DIVE:
+                setState(moleStates.IDLE);
+                break;
 
-            if (horizontalVelocity < 0)
-            {
-                distanceToBarrier = rigidbody.position.x - bottomLeftAreaBound.x;
-            }
-            else
-            {
-                distanceToBarrier = topRightAreaBound.x - rigidbody.position.x;
-            }
-
-            if (distanceToBarrier < physicalCycleLength)
-            {
-                currentXVelocity = 0f;
-                currentYVelocity = 0f;
-                rigidbody.linearVelocity = Vector2.zero;
-                rigidbody.bodyType = RigidbodyType2D.Kinematic; 
-                rigidbody.MoveRotation(90f);
-                hasStopped = true;
-            }
-            else
-            {
-                currentYVelocity = bounceVelocity;
-            }
-        }
-
-        if (horizontalVelocity < 0 && rigidbody.position.x <= bottomLeftAreaBound.x)
-        {
-            currentXVelocity = 0f;
-            currentYVelocity = 0f;
-            hasStopped = true;
-        }
-        else if (horizontalVelocity > 0 && rigidbody.position.x >= topRightAreaBound.x)
-        {
-            currentXVelocity = 0f;
-            currentYVelocity = 0f;
-            hasStopped = true;
-        }
-
-        rigidbody.linearVelocity = new Vector2(currentXVelocity, currentYVelocity);
-
-        Vector2 velocity = rigidbody.linearVelocity;
-        if (velocity.sqrMagnitude > 0.01f)
-        {
-            float targetAngle = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
-            targetAngle -= 90f; 
-            float smoothedAngle = Mathf.LerpAngle(rigidbody.rotation, targetAngle, rotationSpeed * Time.fixedDeltaTime);
-            rigidbody.MoveRotation(smoothedAngle);
+            case moleStates.WACKAMOLE:
+                setState(moleStates.IDLE);
+                break;
         }
     }
 
-    public IEnumerator popup(float popUpPos)
-    {
-        poppedUP = false;
-        rigidbody.MoveRotation(0);
-        rigidbody.MovePosition(new Vector2(popUpPos, rigidbody.position.y));
-        yield return new WaitForFixedUpdate();
-
-        rigidbody.bodyType = RigidbodyType2D.Dynamic;
-        rigidbody.linearVelocity = new Vector2(0, popUpForce);
-
-        while (rigidbody.position.y < popUpHeight)
-        {
-            yield return new WaitForFixedUpdate();
-        }
-
-        Vector2 targetPos = new Vector2(rigidbody.position.x, bottomLeftAreaBound.y);
-        
-        rigidbody.linearVelocity = Vector2.zero;
-        rigidbody.bodyType = RigidbodyType2D.Kinematic;
-
-        while (Vector2.Distance(rigidbody.position, targetPos) > 0.01f)
-        {
-            Vector2 newPos = Vector2.MoveTowards(rigidbody.position, targetPos, popUpVelocity * Time.fixedDeltaTime);
-            rigidbody.MovePosition(newPos);
-            yield return new WaitForFixedUpdate();
-        }
-
-        rigidbody.MovePosition(targetPos);
-        poppedUP = true;
-    }
 
     private PlayerStateMachine PlayerInCollider(LayerMask layer, Collider2D collider)
     {
