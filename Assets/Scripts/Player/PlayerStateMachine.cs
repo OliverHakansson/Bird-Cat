@@ -243,7 +243,7 @@ public class PlayerStateMachine : MonoBehaviour
         if (Keyboard.current.dKey.isPressed) input += 1f;
         if (Keyboard.current.aKey.isPressed) input -= 1f;
 
-        if (dir != 0 && input == dir && playerRigidbody.linearVelocityY <= 0.01f && !IsTouching(groundLayer))
+        if (dir != 0 && (input == dir || wallGrab) && !IsTouching(groundLayer))
         {
             if (wallGrab == false)
             {
